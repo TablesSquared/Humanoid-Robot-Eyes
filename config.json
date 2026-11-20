@@ -1,0 +1,11 @@
+{
+  "freq": 50,
+  "servos": {
+    "LR": {"pin": 10, "min_us": 500, "max_us": 2500},
+    "UD": {"pin": 11, "min_us": 500, "max_us": 2500},
+    "TL": {"pin": 12, "min_us": 500, "max_us": 2500},
+    "BX": {"pin": 13, "min_us": 500, "max_us": 2500},
+    "TR": {"pin": 14, "min_us": 500, "max_us": 2500},
+    "BY": {"pin": 15, "min_us": 500, "max_us": 2500}
+  }
+}
