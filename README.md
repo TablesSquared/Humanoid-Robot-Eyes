@@ -9,6 +9,7 @@ I am building a set of animated eyes and a neck for a humanoid robot, driven by 
 | `main.py` | Pico W (MicroPython) | Reads angle commands over USB serial and drives the six servos |
 | `config.json` | Pico W | PWM frequency, pin and pulse range for each servo |
 | `servotest.py` | PC | Window with one slider per servo, plus the replies from the board |
+| `tests/` | PC | Offline tests for the firmware and the test tool |
 
 The mechanism is Will Cogley's 3D-printed [Person Tracking Eye Mechanism and Bot](https://www.printables.com/model/1390782). The printable files are not included here.
 
@@ -55,8 +56,11 @@ pip install -r requirements.txt
 All six servos move to their centre angle when the board starts, so check that the linkages are free before applying power.
 
 1. Run `python servotest.py`.
-2. Choose the board's serial port and press **Connect**. The current slider positions are sent immediately.
-3. Move the sliders (0 to 180 degrees). **Center all** returns every slider to 90 degrees.
+2. Choose the board's serial port and press **Connect**. The current slider positions are sent immediately. The dot turns green when connected and red if the port fails or the board is unplugged.
+3. Move the sliders. Each one covers that servo's `lo` to `hi` range from `config.json` (0 to 180 degrees if not set), and shows its angle on the right.
+4. **Center all** glides every slider to its `center` value over about 0.3 s.
+
+The tool reads `config.json` from its own folder and remembers the last port you connected to in `~/.servotest.json`. It only sends a line when an angle changes, at most every 20 ms.
 
 ### Serial Protocol
 
@@ -104,19 +108,33 @@ servotest.py (PC)  --USB serial, "cmd,..." lines-->  main.py (Pico W)  --PWM--> 
 
 Neither library is imported by the current firmware.
 
+## Testing
+
+The tests run on a PC with no board, window or serial port. They need only Python 3.
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+- `tests/test_firmware.py` runs `main.py` with fake `machine` and `uselect` modules and checks start-up, parsing, clamping and the error replies.
+- `tests/test_servotest.py` checks the test tool's config loading, command format, send-on-change, unplug handling and the **Center all** glide.
+
+Still needs the real board: `python servotest.py` with the Pico connected and the servos powered.
+
 ## Debugging
 
 | Symptom | Likely cause |
 |---|---|
 | `Open failed` in the test tool | Wrong port, or another program (Thonny, `mpremote`) is holding it |
+| `Connection lost` in the test tool | The board was unplugged or reset; press **Connect** again |
+| Red note under the sliders | `config.json` is missing next to `servotest.py`; the sliders fall back to 0 to 180 degrees |
 | Sliders move but the servos do not | Servo supply off, grounds not joined, or `main.py` not running |
 | No `READY` in the log | It is printed at start-up, usually before the tool connects; this is normal |
 | Board resets or servos jitter | The servo supply cannot provide enough current |
 
 ## Limitations
 
-- There is no motion smoothing; each command moves the servos straight to the new angle.
+- The firmware has no motion smoothing; each command moves the servos straight to the new angle. Only **Center all** in the test tool glides.
 - No travel limits are set in the supplied `config.json`, so a slider can drive a linkage into its stop.
-- **Center all** sends 90 degrees, not the `center` values from `config.json`.
 - Face tracking, gestures and animation playback are not part of this repository yet.
 - There is no licence file.
